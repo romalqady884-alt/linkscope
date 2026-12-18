@@ -1,0 +1,217 @@
+// LinkScope — Prisma schema
+// One PostgreSQL database holds everything: users, links, tags, collections,
+// click events, health checks, activity log and abuse reports.
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+// Result of the last HTTP health check on a link.
+enum LinkStatus {
+  UNKNOWN // never checked yet
+  HEALTHY // 2xx
+  REDIRECT // 3xx
+  BROKEN // 4xx / 5xx / network error
+}
+
+enum DeviceType {
+  DESKTOP
+  MOBILE
+  TABLET
+  BOT
+  UNKNOWN
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  links         Link[]
+  collections   Collection[]
+  tags          Tag[]
+  resetTokens   PasswordResetToken[]
+  activities    ActivityLog[]
+  reports       Report[]
+
+  @@index([createdAt])
+}
+
+// Single-use token for the "forgot password" flow. We store a SHA-256 hash of
+// the token, never the token itself, so a database leak cannot reset accounts.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Collection {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  slug        String
+  description String?
+  color       String   @default("#6366f1")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  links Link[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  color     String   @default("#8b5cf6")
+  createdAt DateTime @default(now())
+
+  links LinkTag[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Link {
+  id             String     @id @default(cuid())
+  userId         String
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collectionId   String?
+  collection     Collection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+
+  slug        String  @unique // the short code, e.g. "launch-2026"
+  url         String // the destination URL
+  title       String?
+  description String?
+  imageUrl    String?
+  faviconUrl  String?
+  notes       String?
+
+  isActive  Boolean @default(true)
+  // Denormalised counter so the dashboard does not have to COUNT() the click
+  // table on every page view. The clicks table stays the source of truth.
+  clickCount Int     @default(0)
+
+  status          LinkStatus @default(UNKNOWN)
+  lastStatusCode  Int?
+  lastCheckedAt   DateTime?
+  lastCheckError  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tags         LinkTag[]
+  clicks       Click[]
+  healthChecks HealthCheck[]
+  report       Report?
+
+  @@index([userId, createdAt])
+  @@index([userId, collectionId])
+  @@index([userId, status])
+}
+
+model LinkTag {
+  linkId String
+  tagId  String
+  link   Link   @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([linkId, tagId])
+  @@index([tagId])
+}
+
+// One row per redirect. We store a salted hash of the IP address instead of the
+// raw address, which is enough to count unique visitors without keeping
+// personal data.
+model Click {
+  id        Int        @id @default(autoincrement())
+  linkId    String
+  link      Link       @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  clickedAt DateTime   @default(now())
+  referrer  String?
+  userAgent String?
+  device    DeviceType @default(UNKNOWN)
+  country   String?
+  ipHash    String?
+  isBot     Boolean    @default(false)
+
+  @@index([linkId, clickedAt])
+  @@index([clickedAt])
+}
+
+model HealthCheck {
+  id             Int      @id @default(autoincrement())
+  linkId         String
+  link           Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  checkedAt      DateTime @default(now())
+  ok             Boolean
+  statusCode     Int?
+  responseTimeMs Int?
+  error          String?
+
+  @@index([linkId, checkedAt])
+}
+
+// Audit trail. Admins read this to see who did what on the platform.
+model ActivityLog {
+  id         Int      @id @default(autoincrement())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  actorEmail String
+  action     String
+  entityType String
+  entityId   String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
+}
+
+// A user can report a link as phishing / spam / broken. One report per link
+// keeps the queue simple for this MVP.
+model Report {
+  id         Int          @id @default(autoincrement())
+  linkId     String       @unique
+  link       Link         @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reason     String
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+  resolvedAt DateTime?
+
+  @@index([status])
+}

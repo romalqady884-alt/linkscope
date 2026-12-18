@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+/* Dark mode is driven by a class on <html>, not by the OS setting, because the
+   user picks the theme from the toggle in the top bar. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f5f6fa;
+  --panel: #ffffff;
+  --panel2: #f8fafc;
+  --border: #e6e8ef;
+  --text: #0f172a;
+  --muted: #64748b;
+  --brand: #6366f1;
+  --brand-soft: #eef2ff;
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
+}
+
+.dark {
+  --bg: #080b12;
+  --panel: #0f141f;
+  --panel2: #131a27;
+  --border: #1e2634;
+  --text: #e6e9ef;
+  --muted: #94a3b8;
+  --brand: #818cf8;
+  --brand-soft: #1e1b4b;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px -15px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel2: var(--panel2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brandsoft: var(--brand-soft);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--brand);
+  color: white;
+}
+
+/* Thin, theme-aware scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* ---------------------------------------------------------------------------
+   Reusable component classes. Writing them once here keeps the JSX readable and
+   keeps the look consistent across pages.
+   --------------------------------------------------------------------------- */
+
+@layer components {
+  .card {
+    @apply rounded-2xl border bg-panel;
+    box-shadow: var(--shadow);
+  }
+
+  .card-pad {
+    @apply rounded-2xl border bg-panel p-5;
+    box-shadow: var(--shadow);
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-text;
+  }
+
+  .input {
+    @apply w-full rounded-xl border bg-panel2 px-3.5 py-2.5 text-sm text-text outline-none transition;
+    @apply placeholder:text-muted/70;
+  }
+
+  .input:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition;
+    @apply disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply btn text-white;
+    background: var(--brand);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  .btn-ghost {
+    @apply btn border bg-panel text-text;
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--panel2);
+  }
+
+  .btn-danger {
+    @apply btn bg-rose-500/10 text-rose-600 dark:text-rose-400;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgb(244 63 94 / 0.18);
+  }
+
+  .btn-sm {
+    @apply px-2.5 py-1.5 text-xs;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+
+  .th {
+    @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted;
+  }
+
+  .td {
+    @apply px-4 py-3 text-sm;
+  }
+
+  .nav-link {
+    @apply flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-muted transition;
+  }
+
+  .nav-link:hover {
+    background: var(--panel2);
+    color: var(--text);
+  }
+
+  .nav-link-active {
+    background: var(--brand-soft);
+    color: var(--brand);
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-panel2;
+  }
+}
+
+/* Gentle entrance for cards and rows */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 0.25s ease-out both;
+}
