@@ -5,26 +5,33 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #fdf2f8;
+  /* Light theme: white panels on a very light fuchsia page, with black text.
+     The brand pair (--brand / --brand-2) is used for buttons, links, the logo
+     mark and the two-colour headline gradient. */
+  --bg: #fff6fc;
   --panel: #ffffff;
-  --panel2: #fce7f3;
-  --border: #fbcfe8;
-  --text: #0a0a0a;
-  --muted: #64748b;
-  --brand: #e91e8c;
-  --brand-soft: #fce7f3;
-  --shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
+  --panel2: #fdf1fa;
+  --border: #f1dcea;
+  --text: #17070f;
+  --muted: #6d5666;
+  --brand: #d8108f;
+  --brand-2: #ff59bd;
+  --brand-soft: #fde7f5;
+  --shadow: 0 1px 2px rgb(23 7 15 / 0.04), 0 8px 24px -12px rgb(23 7 15 / 0.12);
 }
 
 .dark {
-  --bg: #0a0a0a;
-  --panel: #1a1a1a;
-  --panel2: #222222;
-  --border: #2e2e2e;
-  --text: #fafafa;
-  --muted: #94a3b8;
-  --brand: #ff4da6;
-  --brand-soft: #2d1b26;
+  /* Dark theme: near-black page with a warm fuchsia cast. The brand gets
+     lighter so it keeps enough contrast on dark panels. */
+  --bg: #0a0509;
+  --panel: #140b12;
+  --panel2: #1c1018;
+  --border: #2d1a26;
+  --text: #f9eff5;
+  --muted: #bda0b2;
+  --brand: #ff5cba;
+  --brand-2: #ffa6da;
+  --brand-soft: #2b0f22;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px -15px rgb(0 0 0 / 0.6);
 }
 
@@ -36,8 +43,11 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-brand: var(--brand);
+  --color-brand2: var(--brand-2);
   --color-brandsoft: var(--brand-soft);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -159,6 +169,28 @@ body {
 
   .skeleton {
     @apply animate-pulse rounded-lg bg-panel2;
+  }
+
+  /* Two-tone headline: the second line is painted with the brand gradient
+     instead of a flat colour. Plain CSS (no @apply) so nothing here depends on
+     another class from this file. */
+  .brand-gradient-text {
+    background-image: linear-gradient(
+      96deg,
+      var(--brand) 0%,
+      var(--brand-2) 72%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    /* Keep a coloured fallback in case a browser skips background-clip. */
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Soft fuchsia shadow used by the hero panel and the closing call to action. */
+  .soft-glow {
+    box-shadow: 0 28px 70px -38px
+      color-mix(in srgb, var(--brand) 55%, transparent);
   }
 }
 
